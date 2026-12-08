@@ -319,9 +319,6 @@
       <li>Finance: you pay any down payment on the day you buy, then the monthly payments, then the balance left on the
         loan in one go after the month you choose. The balance left is the loan less what your payments have paid
         off, worked out with interest charged monthly. Choosing the loan's last month means you never pay it off early.</li>
-      <li>If you enter the amount financed instead of the cash price, it's taken as the loan amount on the
-        dealer's offer: the price with tax, less your down payment. The cash price is that plus the discount, before
-        tax. If your figure also includes fees, enter them under "Fees at signing" and lower the amount to match.</li>
       <li>Sales tax is charged on the price you pay, so financing at a lower price also saves tax on the discount.
         Alberta has GST only, 5% (<a href="https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-specific-situations/motor-vehicles.html">CRA, GST/HST and motor vehicles</a>).
         The tax is assumed to be rolled into the loan.</li>
@@ -371,18 +368,12 @@
 const mo = n => `${n} month${n === 1 ? "" : "s"}`;
 const GROUPS = [
   { id: "car", title: "The car", open: true, items: [
-    { id: "priceMode", label: "The number I have", choices: ["Cash price", "Amount financed"], def: 0,
-      hint: "Pick whichever figure the dealer gave you. The discount below works out the other one." },
     { id: "price", label: "Price if you pay cash", min: 5000, max: 150000, step: 500, def: 40000, fmt: "$",
       hint: "Before tax.",
-      note: p => p.priceMode === 0
-        ? `With ${p.tax}% tax you pay ${$(cashPrice(p) * (1 + p.tax / 100))}.`
-        : `Your loan. With ${p.down > 0 ? `the ${$(p.down)} down payment` : "no down payment"}, the car costs ${$(finPrice(p) * (1 + p.tax / 100))} with tax, or ${$(finPrice(p))} before tax.` },
+      note: p => `With ${p.tax}% tax you pay ${$(p.price * (1 + p.tax / 100))}.` },
     { id: "discount", label: "Discount if you finance", min: 0, max: 10000, step: 100, def: 1500, fmt: "$",
-      hint: "How much less the dealer charges if you take their financing, before tax. Placeholder: use the dealer's offer.",
-      note: p => p.priceMode === 0
-        ? `You'd finance a ${$(finPrice(p))} car, ${$(finPrice(p) * (1 + p.tax / 100))} with tax.`
-        : `So the cash price is ${$(cashPrice(p))} before tax, ${$(cashPrice(p) * (1 + p.tax / 100))} with tax.` },
+      hint: "How much less the dealer charges if you take their financing. Placeholder: use the dealer's offer.",
+      note: p => `You'd finance a ${$(finPrice(p))} car, ${$(finPrice(p) * (1 + p.tax / 100))} with tax.` },
     { id: "tax", adv: true, label: "Sales tax", min: 0, max: 15, step: 0.5, def: 5, fmt: "%",
       hint: "Alberta has GST only, 5%." },
   ]},
@@ -510,22 +501,13 @@ controlsEl.addEventListener("click", e => {
 });
 
 /* ---------- Model ---------- */
-// Prices before tax. The number entered is either the cash price, or the amount financed (the
-// loan: the financed price with tax, less the down payment); the discount gives the other.
-const finPrice = p => p.priceMode === 1
-  ? (p.price + p.down) / (1 + p.tax / 100)
-  : Math.max(0, p.price - p.discount);
-const cashPrice = p => p.priceMode === 1 ? finPrice(p) + p.discount : p.price;
-const PRICE_TEXT = [
-  ["Price if you pay cash", "Before tax."],
-  ["Amount financed", "The loan amount on the dealer's offer: the price with tax, less any down payment. The cash price is worked out from it."],
-];
+const finPrice = p => Math.max(0, p.price - p.discount);
 // Monthly investment return used to bring later payments back to today's dollars.
 const monthlyReturn = p => Math.pow(1 + (p.investOn === 0 ? p.invest : 0) / 100, 1 / 12) - 1;
 
 // Paying cash: the price with tax, today.
 function cash(p) {
-  const total = cashPrice(p) * (1 + p.tax / 100);
+  const total = p.price * (1 + p.tax / 100);
   return { price: total, interest: 0, fees: 0, paid: total, pv: total };
 }
 
@@ -629,9 +611,6 @@ document.addEventListener("pointerdown", e => { if (!chartEl.contains(e.target))
 /* ---------- Render ---------- */
 function update() {
   const p = state;
-  const [pl, ph] = PRICE_TEXT[p.priceMode];
-  document.querySelector('label[for="r_price"]').textContent = pl;
-  document.getElementById("h_price").textContent = ph;
   const term = Math.max(1, Math.round(p.term));
   document.getElementById("r_payoff").max = term; // the payoff slider ends at the loan's last month
   const C = cash(p), F = fin(p), N = F.N;

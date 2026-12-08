@@ -38,8 +38,6 @@ Dealers often take money off the price if you use their financing. This compares
 cash with financing at the lower price and paying the loan off early, after any number
 of months.
 
-- **Your numbers:** enter either the cash price or the dealer's amount financed (the loan,
-  with tax, after any down payment); the finance discount works out the other.
 - **Costs counted:** the price with GST (so the discount saves tax too), loan interest
   up to the payoff, signing and early-payoff fees, and what your money earns while it
   stays invested. Everything is stated in today's dollars.
