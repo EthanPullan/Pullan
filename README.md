@@ -38,6 +38,8 @@ Dealers often take money off the price if you use their financing. This compares
 cash with financing at the lower price and paying the loan off early, after any number
 of months.
 
+- **Loan size:** set either the amount financed (for example a dealer's $10,000 minimum)
+  or the cash paid up front; the other is worked out from the price.
 - **Costs counted:** the price with GST (so the discount saves tax too), loan interest
   up to the payoff, signing and early-payoff fees, and what your money earns while it
   stays invested. Everything is stated in today's dollars.

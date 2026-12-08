@@ -263,7 +263,7 @@
       tax, the interest you pay until the payoff, any fees, and what your money earns while it stays invested.</p>
     <ol class="steps">
       <li>Enter the cash price and how much less the dealer charges if you finance.</li>
-      <li>Enter the loan's rate and length from the dealer's offer, and the month you'd pay it off.</li>
+      <li>Enter how much you'd finance (or pay in cash up front), the loan's rate and length, and the month you'd pay it off.</li>
       <li>Set your expected investment return, or switch it off to compare dollars paid only.</li>
     </ol>
   </section>
@@ -316,7 +316,7 @@
       <li>Both options buy the same car, so insurance, fuel, repairs and resale value are the same either way and are
         left out. Only the price, tax, interest, fees and the timing of the money differ.</li>
       <li>Cash: you pay the cash price plus sales tax on the day you buy.</li>
-      <li>Finance: you pay any down payment on the day you buy, then the monthly payments, then the balance left on the
+      <li>Finance: you pay any cash part on the day you buy (set either the amount financed or the cash up front), then the monthly payments, then the balance left on the
         loan in one go after the month you choose. The balance left is the loan less what your payments have paid
         off, worked out with interest charged monthly. Choosing the loan's last month means you never pay it off early.</li>
       <li>Sales tax is charged on the price you pay, so financing at a lower price also saves tax on the discount.
@@ -371,6 +371,13 @@ const GROUPS = [
     { id: "price", label: "Price if you pay cash", min: 5000, max: 150000, step: 500, def: 40000, fmt: "$",
       hint: "Before tax.",
       note: p => `With ${p.tax}% tax you pay ${$(p.price * (1 + p.tax / 100))}.` },
+    { id: "splitMode", label: "If you finance, set the", choices: ["Amount financed", "Cash up front"], def: 0,
+      hint: "Enter whichever the dealer gave you: how much you borrow, or how much you pay in cash on the day you buy. The other is worked out from the price." },
+    { id: "split", label: "Amount financed", min: 0, max: 150000, step: 500, def: 10000, fmt: "$",
+      hint: "", // set from the toggle in update()
+      note: p => { const f = fin(p); return `So you'd pay ${$(f.down)} in cash on the day you buy and borrow ${$(f.loan)}, of the ${$(f.price)} financed price with tax.`; },
+      warn: p => p.split > finPrice(p) * (1 + p.tax / 100) + 0.5
+        ? `That's more than the financed price with tax (${$(finPrice(p) * (1 + p.tax / 100))}), so ${p.splitMode === 0 ? "all of it is borrowed" : "nothing is borrowed"}.` : "" },
     { id: "discount", label: "Discount if you finance", min: 0, max: 10000, step: 100, def: 1500, fmt: "$",
       hint: "How much less the dealer charges if you take their financing. Placeholder: use the dealer's offer.",
       note: p => `You'd finance a ${$(finPrice(p))} car, ${$(finPrice(p) * (1 + p.tax / 100))} with tax.` },
@@ -383,8 +390,6 @@ const GROUPS = [
     { id: "term", label: "Loan length", min: 12, max: 96, step: 12, def: 72, fmt: "months",
       hint: "Sets the monthly payment. A longer loan means a smaller payment and slower payoff.",
       note: p => `${$(fin(p).pay)} a month.` },
-    { id: "down", label: "Down payment", min: 0, max: 50000, step: 500, def: 0, fmt: "$",
-      hint: "Paid on the day you buy. A smaller loan means less interest." },
     { id: "payoff", label: "Pay it off after", min: 1, max: 96, step: 1, def: 7, fmt: "months",
       hint: "The number of monthly payments you make before paying off the rest. Set it to the loan length to never pay it off early.",
       note: p => { const f = fin(p); return f.N >= p.term
@@ -515,7 +520,9 @@ function cash(p) {
 // Payments are made at the end of each month; the payoff is made with the Nth payment.
 function fin(p, N = p.payoff) {
   const t = p.tax / 100, price = finPrice(p) * (1 + t);
-  const down = Math.min(p.down, price), loan = price - down;
+  // The toggle says whether the amount entered is the loan or the cash paid on the day you buy.
+  const amt = Math.min(Math.max(0, p.split), price);
+  const loan = p.splitMode === 0 ? amt : price - amt, down = price - loan;
   const r = p.apr / 1200, n = Math.max(1, Math.round(p.term));
   N = Math.min(Math.max(1, Math.round(N)), n);
   const pay = loan <= 0 ? 0 : r === 0 ? loan / n : loan * r / (1 - Math.pow(1 + r, -n));
@@ -611,6 +618,12 @@ document.addEventListener("pointerdown", e => { if (!chartEl.contains(e.target))
 /* ---------- Render ---------- */
 function update() {
   const p = state;
+  const SPLIT_TEXT = [
+    ["Amount financed", "How much you borrow, for example what the dealer says must be financed. The rest of the price with tax is paid in cash on the day you buy."],
+    ["Cash paid up front", "Paid on the day you buy. The rest of the price with tax is borrowed. $0 borrows the whole amount."],
+  ];
+  document.querySelector('label[for="r_split"]').textContent = SPLIT_TEXT[p.splitMode][0];
+  document.getElementById("h_split").textContent = SPLIT_TEXT[p.splitMode][1];
   const term = Math.max(1, Math.round(p.term));
   document.getElementById("r_payoff").max = term; // the payoff slider ends at the loan's last month
   const C = cash(p), F = fin(p), N = F.N;
@@ -662,7 +675,7 @@ function update() {
       : `Financing beats cash if you pay it off between months ${first} and ${last}.`;
   }
   document.getElementById("breakeven").innerHTML =
-    `<b>Payments:</b> ${F.down > 0 ? `${$(F.down)} down, then ` : ""}${$(F.pay)}/month` +
+    `<b>Payments:</b> ${F.down > 0 ? `${$(F.down)} cash up front, then ` : ""}${$(F.pay)}/month` +
     (F.early ? ` for ${mo(N)}, then ${$(F.payoffAmt + (F.early ? p.payoffFee : 0))} to pay it off` : ` for ${mo(N)}`) +
     `<div class="be"><span>${range}${curve[bestI] > 0.5 ? ` The most it saves is ${$(curve[bestI])}, paying off after ${mo(bestI + 1)}.` : ""}</span></div>`;
 
@@ -722,7 +735,11 @@ function loadFromHash() {
   for (const id in DEFS) setValue(id, DEFS[id].def);
   for (const part of location.hash.slice(1).split("&")) {
     const [k, v] = part.split("=");
-    if (DEFS[k] && v !== undefined) setValue(k, parseFloat(v), "num");
+    if (DEFS[k] && v !== undefined) {
+      setValue(k, parseFloat(v), "num");
+      // "num" leaves the number box alone (you're typing in it), so fill it in here.
+      if (!DEFS[k].choices) document.getElementById("n_" + k).value = state[k];
+    }
   }
 }
 document.getElementById("resetAll").addEventListener("click", () => {
