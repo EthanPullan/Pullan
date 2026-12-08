@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Pay cash for a car, or take the dealer's financing for a lower price and pay the loan off early? Compare the cost of each, month by month.">
+<meta name="theme-color" content="#1f3d35">
+<title>Finance or Cash Calculator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23e0982e'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --app-bg:#e9edf0; --panel:#fff; --panel-2:#f4f6f8;
+    --ink:#16241f; --muted:#67756f; --line:#d8dee2; --grid:#e6eaed;
+    --board:#1f3d35; --accent:#e0982e; --accent-soft:#fbe6c8;
+    --gas:#c9821f; --ev:#2f6f9f; --keep:#2aa198; --uev:#b8457a; --ugas:#6b7a1f; --ev-soft:#dde9f3; --gas-soft:#fbe6c8;
+    --warn-ink:#8a5a12; --warn-bg:#fdf3e1;
+    --shadow:0 1px 2px rgba(20,40,33,.06),0 6px 18px rgba(20,40,33,.06); --radius:12px;
+    --sans:ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono:ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--app-bg);
+    -webkit-font-smoothing:antialiased;font-size:14px;line-height:1.45;}
+  a{color:inherit;}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px;}
+  .num{font-variant-numeric:tabular-nums;}
+
+  .toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:11px 20px;
+    background:var(--panel);border-bottom:1px solid var(--line);}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.14em;
+    text-transform:uppercase;font-size:13px;text-decoration:none;}
+  .brand .mark{width:16px;height:16px;border-radius:4px;background:var(--accent);flex:none;}
+  .brand small{font-weight:500;letter-spacing:.02em;text-transform:none;color:var(--muted);font-size:11px;}
+  .spacer{flex:1;}
+  .btn{font:inherit;font-size:12.5px;font-weight:600;color:var(--board);background:var(--panel-2);
+    border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;}
+  .btn:hover{border-color:var(--accent);}
+
+  .wrap{max-width:1240px;margin:0 auto;padding:26px 20px 60px;}
+  .hero-intro h1{margin:0 0 6px;font-size:24px;letter-spacing:-.01em;}
+  .hero-intro p{margin:0 0 8px;max-width:75ch;color:var(--muted);font-size:14px;line-height:1.6;}
+  .hero-intro .steps{margin:0 0 22px;padding-left:20px;max-width:75ch;color:var(--muted);font-size:13.5px;line-height:1.6;}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start;}
+  /* The results column stays in view while you scroll the settings. If it's taller than the window
+     it scrolls on its own, so the table at the bottom is always reachable. */
+  .results{position:sticky;top:16px;display:flex;flex-direction:column;gap:16px;
+    max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;
+    padding-right:2px;}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);}
+  details.group{margin-bottom:14px;}
+  details.group > summary{list-style:none;cursor:pointer;padding:14px 18px;font-weight:700;font-size:14.5px;
+    display:flex;align-items:center;gap:10px;}
+  details.group > summary::-webkit-details-marker{display:none;}
+  details.group > summary::after{content:"▾";margin-left:auto;color:var(--muted);transition:transform .12s;}
+  details.group:not([open]) > summary::after{transform:rotate(-90deg);}
+  details.group > summary .sub{font-weight:500;color:var(--muted);font-size:12.5px;margin-left:4px;}
+  .group-body{padding:0 18px 8px;}
+  /* One card per car, edged in that car's colour, with a switch to include it. */
+  details.car{border-left:4px solid var(--c);}
+  details.car > summary::after{margin-left:2px;}
+  details.car .cdot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;}
+  details.car.off{border-left-color:var(--line);}
+  details.car.off > summary{color:var(--muted);}
+  details.car.off .cdot{opacity:.35;}
+  details.car.off .group-body{display:none;}
+  details.car.off > summary::after{visibility:hidden;}
+  .sw{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:12px;font-weight:600;
+    color:var(--muted);background:none;border:0;padding:4px;cursor:pointer;white-space:nowrap;}
+  .sw i{width:32px;height:18px;border-radius:9px;background:#b9c3c8;position:relative;flex:none;transition:background .12s;}
+  .sw i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;
+    box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .12s;}
+  .sw[aria-checked=true]{color:var(--ink);}
+  .sw[aria-checked=true] i{background:var(--board);}
+  .sw[aria-checked=true] i::after{transform:translateX(14px);}
+  .sw:disabled{opacity:.55;cursor:not-allowed;}
+  /* Shared cards say which cars they apply to. */
+  .for{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:0 0 10px;font-size:12px;color:var(--muted);}
+  .for span{display:inline-flex;align-items:center;gap:5px;color:var(--ink);font-weight:600;}
+  .for i{width:8px;height:8px;border-radius:50%;}
+  /* The less-used settings in each card. */
+  details.fine{border-top:1px solid var(--grid);padding:10px 0 4px;}
+  details.fine > summary{cursor:pointer;color:var(--board);font-weight:600;font-size:12.5px;}
+  details.fine > summary .cnt{color:var(--muted);font-weight:500;}
+  details.fine[open] > summary{margin-bottom:10px;}
+
+  .ctl{padding:12px 0;border-top:1px solid var(--grid);}
+  .ctl-head{display:flex;align-items:baseline;gap:10px;}
+  .ctl-head label{font-weight:600;font-size:13.5px;flex:1;}
+  .valbox{display:flex;align-items:center;gap:4px;font-family:var(--mono);font-size:13px;}
+  .valbox input{width:86px;text-align:right;font:inherit;padding:3px 6px;border:1px solid var(--line);
+    border-radius:6px;background:var(--panel-2);color:var(--ink);}
+  .valbox .unit{color:var(--muted);font-size:12px;min-width:2ch;}
+  input[type=range]{width:100%;margin:8px 0 2px;accent-color:var(--board);}
+  .hint{font-size:12px;color:var(--muted);line-height:1.5;}
+  .hint.changed::before{content:"Default: " attr(data-default) " · ";color:var(--ink);}
+  .hint.changed:empty::before{content:"Default: " attr(data-default);}
+  .presets{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;}
+  .presets button{font:inherit;font-size:11.5px;padding:3px 9px;border-radius:20px;border:1px solid var(--line);
+    background:var(--panel-2);color:var(--ink);cursor:pointer;}
+  .presets button:hover{border-color:var(--accent);}
+  .presets button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel-2);}
+  .seg button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 12px;border:0;background:transparent;color:var(--muted);cursor:pointer;}
+  .seg button + button{border-left:1px solid var(--line);}
+  .seg button[aria-pressed=true]{background:var(--board);color:#fff;}
+  .note{margin-top:6px;font-size:12px;color:var(--ink);background:var(--panel-2);border-radius:6px;padding:6px 9px;}
+  .warn{display:none;margin-top:6px;font-size:12px;color:var(--warn-ink);background:var(--warn-bg);
+    border-radius:6px;padding:6px 9px;}
+  .warn.show{display:block;}
+
+  /* results */
+  .verdict{padding:20px 22px;}
+  .verdict .eyebrow{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);}
+  /* Fixed heights here, so toggling cars doesn't push the chart up and down. */
+  .verdict .big{font-size:34px;font-weight:750;letter-spacing:-.02em;margin:4px 0 2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .verdict .line{color:var(--muted);font-size:13.5px;line-height:1.45;min-height:2.9em;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .tiles{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:1px;background:var(--line);
+    border-top:1px solid var(--line);border-radius:0 0 var(--radius) var(--radius);overflow:hidden;}
+  .tile{background:var(--panel);padding:13px 14px;min-width:0;}
+  .tile > div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  /* Five boxes in a narrow results column: tighten them rather than wrap, so heights stay fixed. */
+  .tiles-wrap{container-type:inline-size;}
+  @container (max-width:600px){
+    .tile{padding:11px 8px;}
+    .tile .v{font-size:15px;}
+    .tile .k,.tile .s{font-size:10.5px;}
+    .tile .k .dot{width:7px;height:7px;margin-right:4px;}
+  }
+  .tile .k{font-size:11.5px;color:var(--muted);}
+  .tile .v{font-size:18px;font-weight:700;margin-top:3px;}
+  .tile .k .dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:0;}
+  .tile.best{box-shadow:inset 0 3px 0 var(--board);}
+  .tile .s{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .breakeven{border-top:1px solid var(--line);padding:10px 16px;font-size:12px;color:var(--muted);
+    line-height:1.5;min-height:calc(3 * 1.5em + 20px);}
+  .breakeven b{color:var(--ink);font-weight:600;}
+  .breakeven .be i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
+  .breakeven .be span{white-space:normal;}
+
+  .chart-panel{padding:16px 18px 12px;}
+  .chart-panel h2,.table-panel h2{margin:0;font-size:14.5px;}
+  .chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;}
+  .chart-head .seg button{font-size:12px;padding:5px 10px;}
+  .chart-panel .cap{min-height:2.9em;}
+  @media (max-width:620px){ .chart-head h2{min-height:2.9em;} .chart-panel .cap{min-height:4.35em;} }
+  .chart-panel .cap{margin:3px 0 8px;font-size:12px;color:var(--muted);}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;margin-bottom:4px;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+  .legend i{width:16px;height:0;border-top:2px solid;display:inline-block;}
+  .chart{position:relative;touch-action:pan-y;}
+  .chart svg{display:block;width:100%;height:auto;overflow:visible;}
+  .chart text{font-family:var(--sans);font-size:11px;fill:var(--muted);}
+  .chart .lbl{font-size:11.5px;font-weight:600;fill:var(--ink);}
+  .tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    box-shadow:var(--shadow);padding:8px 10px;font-size:12px;white-space:nowrap;display:none;z-index:2;}
+  .tip b{display:block;margin-bottom:3px;}
+  .tip .row{display:flex;align-items:center;gap:6px;}
+  .tip .row i{width:8px;height:8px;border-radius:50%;}
+  .tip .row span{flex:1;} .tip .row em{font-style:normal;font-weight:600;margin-left:12px;}
+
+  .table-panel{padding:16px 18px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;}
+  th,td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--grid);}
+  th:first-child,td:first-child{text-align:left;}
+  thead th{font-size:11.5px;color:var(--muted);font-weight:600;}
+  tbody tr:last-child td{border-bottom:none;}
+  tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:none;}
+  tfoot tr.per td{font-weight:600;color:var(--muted);border-top:0;padding-top:0;}
+  td.num,th{white-space:nowrap;}
+  .tscroll{overflow-x:auto;}
+  .table-panel details{margin-top:10px;font-size:12.5px;}
+  .table-panel summary{cursor:pointer;color:var(--board);font-weight:600;}
+
+  .notes{margin-top:26px;padding:18px 22px;font-size:13px;line-height:1.6;}
+  .notes h2{margin:0 0 8px;font-size:15px;}
+  .notes h3{margin:16px 0 4px;font-size:13.5px;}
+  .notes ul{margin:4px 0;padding-left:20px;}
+  .notes li{margin:3px 0;}
+  .notes .muted{color:var(--muted);}
+
+  .short{display:none;}
+  .mbar{display:none;}
+  @media (max-width:1080px){
+    .layout{grid-template-columns:minmax(0,1fr);}
+    .results{position:static;scroll-margin-top:12px;max-height:none;overflow:visible;padding-right:0;}
+    /* Live totals pinned to the bottom of the screen while you move sliders. */
+    .mbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:5;text-decoration:none;
+      background:var(--board);color:#eaf2ef;padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+      box-shadow:0 -4px 14px rgba(20,40,33,.18);}
+    .mbar .mhead{display:flex;justify-content:space-between;font-size:11px;color:#b9cdc6;margin-bottom:5px;}
+    .mbar .mhead b{color:#fbe6c8;font-weight:600;}
+    .mbar .mrow{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;}
+    .mbar .mc{background:rgba(255,255,255,.06);border-radius:7px;padding:5px 7px;border:1px solid transparent;min-width:0;}
+    .mbar .mc.best{border-color:#fbe6c8;background:rgba(251,230,200,.12);}
+    .mbar .mc .n{font-size:10.5px;color:#cfe0da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .mbar .mc .n i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;}
+    .mbar .mc .t{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
+    body{padding-bottom:calc(84px + env(safe-area-inset-bottom));}
+    /* Touch-sized controls; 16px inputs stop iOS zooming in on focus. */
+    .valbox input{font-size:16px;width:96px;padding:6px 8px;}
+    input[type=range]{height:32px;margin:4px 0 0;}
+    .presets button{padding:7px 12px;font-size:12.5px;}
+    .presets button{white-space:nowrap;}
+    .seg button{padding:10px 14px;font-size:13.5px;}
+    .btn{padding:9px 12px;}
+    details.group > summary{padding:16px 18px;}
+    details.fine > summary{padding:6px 0;}
+    .sw{padding:8px 4px;}
+    .full{display:none;} .short{display:inline;}
+  }
+  @media (max-width:620px){
+    .wrap{padding:18px 16px 48px;}
+    details.car > summary .sub{display:none;}
+    .tiles{grid-template-columns:repeat(min(2,var(--n,4)),minmax(0,1fr));}
+    .table-panel{padding:16px 12px;}
+    .table-panel table{font-size:11.5px;} .table-panel th,.table-panel td{padding:6px 2px;}
+    .verdict .big{font-size:28px;}
+  }
+  /* Phones: five totals in the bottom bar need every pixel. */
+  @media (max-width:430px){
+    .mbar{padding-left:8px;padding-right:8px;}
+    .mbar .mrow{gap:4px;}
+    .mbar .mc{padding:5px 4px;}
+    .mbar .mc .n{font-size:10px;}
+    .mbar .mc .n i{display:none;}
+    .mbar .mc .t{font-size:13px;}
+  }
+  /* Finance or cash: one colour per option. */
+  :root{ --cash:#2aa198; --fin:#c9821f; --good:#2f7d4f; --bad:#b4483f; }
+  .group-text{font-size:13px;color:var(--muted);line-height:1.55;padding:0 0 12px;}
+  .group-text b{color:var(--ink);font-weight:600;}
+  .breakeven .be{margin-top:2px;}
+  .breakeven > div:first-of-type{margin-top:4px;}
+  .breakeven .be span{white-space:normal;}
+  .sched td,.sched th{font-size:12.5px;}
+  .sched tr.payoff td{font-weight:700;border-top:2px solid var(--line);}
+  .sched tr.after td{color:var(--muted);}
+  .pos{color:var(--good);} .negc{color:var(--bad);}
+</style>
+</head>
+<body>
+
+<header class="toolbar">
+  <a class="brand" href="../../"><span class="mark"></span>Pullan <small>projects</small></a>
+  <div class="spacer"></div>
+  <button class="btn" id="copyLink" type="button"><span class="full">Copy link to these settings</span><span class="short">Copy link</span></button>
+  <button class="btn" id="resetAll" type="button"><span class="full">Reset to defaults</span><span class="short">Reset</span></button>
+</header>
+<a class="mbar" id="mbar" href="#results" aria-label="Jump to full results">
+  <div class="mhead"><span id="mbarText">…</span><b>Full results ↓</b></div>
+  <div class="mrow" id="mbarRow"></div>
+</a>
+
+<main class="wrap">
+  <section class="hero-intro">
+    <h1>Finance or pay cash?</h1>
+    <p>Dealers often take money off the price if you use their financing. This compares paying cash with taking
+      the loan at the lower price and paying it off early, after however many months you choose. It counts the sales
+      tax, the interest you pay until the payoff, any fees, and what your money earns while it stays invested.</p>
+    <ol class="steps">
+      <li>Enter the cash price and how much less the dealer charges if you finance.</li>
+      <li>Enter the loan's rate and length from the dealer's offer, and the month you'd pay it off.</li>
+      <li>Set your expected investment return, or switch it off to compare dollars paid only.</li>
+    </ol>
+  </section>
+
+  <div class="layout">
+    <div id="controls"></div>
+
+    <div class="results" id="results">
+      <section class="panel">
+        <div class="verdict">
+          <div class="eyebrow" id="vEyebrow">…</div>
+          <div class="big num" id="vBig">…</div>
+          <div class="line" id="vLine"></div>
+        </div>
+        <div class="tiles-wrap"><div class="tiles" id="tiles"></div></div>
+        <div class="breakeven" id="breakeven"></div>
+      </section>
+
+      <section class="panel chart-panel">
+        <div class="chart-head"><h2>What financing saves, by the month you pay it off</h2></div>
+        <p class="cap" id="chartCap">Above the line, financing and paying off that month costs less than paying cash. Below it, cash
+          is cheaper. The dot is the month you chose.</p>
+        <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
+      </section>
+
+      <section class="panel table-panel">
+        <h2>Where the money goes</h2>
+        <div class="tscroll"><table>
+          <thead><tr><th>Cost</th><th>Cash</th><th id="finHead">Finance</th></tr></thead>
+          <tbody id="bdBody"></tbody>
+          <tfoot id="bdFoot"></tfoot>
+        </table></div>
+        <p class="hint" id="bdNote" style="margin:8px 0 0"></p>
+        <details open>
+          <summary id="schedTitle">The loan month by month</summary>
+          <div class="tscroll"><table class="sched">
+            <thead><tr><th>Month</th><th>You pay</th><th>Interest</th><th>Off the balance</th><th>Balance left</th></tr></thead>
+            <tbody id="schedBody"></tbody>
+          </table></div>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel notes">
+    <h2>How it works, where the defaults come from, and what it leaves out</h2>
+
+    <h3>The two options</h3>
+    <ul>
+      <li>Both options buy the same car, so insurance, fuel, repairs and resale value are the same either way and are
+        left out. Only the price, tax, interest, fees and the timing of the money differ.</li>
+      <li>Cash: you pay the cash price plus sales tax on the day you buy.</li>
+      <li>Finance: you pay any down payment on the day you buy, then the monthly payments, then the balance left on the
+        loan in one go after the month you choose. The balance left is the loan less what your payments have paid
+        off, worked out with interest charged monthly. Choosing the loan's last month means you never pay it off early.</li>
+      <li>Sales tax is charged on the price you pay, so financing at a lower price also saves tax on the discount.
+        Alberta has GST only, 5% (<a href="https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-specific-situations/motor-vehicles.html">CRA, GST/HST and motor vehicles</a>).
+        The tax is assumed to be rolled into the loan.</li>
+    </ul>
+
+    <h3>Defaults</h3>
+    <ul>
+      <li>Interest rate: <a href="https://rates.ca/resources/new-vs-used-cars-canada">Rates.ca</a> reports an average
+        new-car loan rate of 6.72% in February 2026. Dealer promotional rates can be much lower, so use the offer.</li>
+      <li class="muted">The car price ($40,000), the finance discount ($1,500) and the fees ($0) are placeholders. Use the
+        dealer's numbers.</li>
+    </ul>
+
+    <h3>The cost of money</h3>
+    <ul>
+      <li>Paying cash takes the whole amount out of your investments today. Financing leaves most of it invested until
+        each payment is due, so it keeps earning your expected return. The calculator states every payment in today's
+        dollars: a payment due later is counted as the smaller amount you'd need to set aside today to cover it. The
+        difference from the dollars actually paid is shown as "Earned while your money stays invested".</li>
+      <li>So financing can come out ahead even with no discount, if the loan rate is below your expected return, and
+        a discount can be worth giving up interest for, for a while.</li>
+      <li class="muted">5% is a rough long-run figure for a balanced portfolio in a TFSA, before inflation. If the money
+        would sit in a savings account, use its rate. Tax on investment returns outside a TFSA or RRSP isn't counted.</li>
+    </ul>
+
+    <h3>Check before you sign</h3>
+    <ul>
+      <li>Whether the loan can be paid off early without a penalty, and how much. Enter any penalty as the early payoff fee.</li>
+      <li>Whether the finance discount has strings attached, such as keeping the loan for a minimum time. Some dealers
+        and lenders may require it. Read the bill of sale and the loan contract.</li>
+      <li class="muted">Interest is worked out monthly. A real payoff is calculated to the day, so paying off between
+        payment dates adds a few days' interest.</li>
+    </ul>
+
+    <h3>Not modelled</h3>
+    <ul class="muted">
+      <li>Bi-weekly or weekly payments, which pay the loan down slightly faster than monthly.</li>
+      <li>Leasing, trade-ins, and credit-score effects of taking a loan.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+/* ---------- Control definitions ----------
+   adv: true puts a control under the card's "Fine-tune" fold. show(p) hides a control that
+   doesn't apply right now. */
+const mo = n => `${n} month${n === 1 ? "" : "s"}`;
+const GROUPS = [
+  { id: "car", title: "The car", open: true, items: [
+    { id: "price", label: "Price if you pay cash", min: 5000, max: 150000, step: 500, def: 40000, fmt: "$",
+      hint: "Before tax.",
+      note: p => `With ${p.tax}% tax you pay ${$(p.price * (1 + p.tax / 100))}.` },
+    { id: "discount", label: "Discount if you finance", min: 0, max: 10000, step: 100, def: 1500, fmt: "$",
+      hint: "How much less the dealer charges if you take their financing. Placeholder: use the dealer's offer.",
+      note: p => `You'd finance a ${$(finPrice(p))} car, ${$(finPrice(p) * (1 + p.tax / 100))} with tax.` },
+    { id: "tax", adv: true, label: "Sales tax", min: 0, max: 15, step: 0.5, def: 5, fmt: "%",
+      hint: "Alberta has GST only, 5%." },
+  ]},
+  { id: "loan", title: "The loan", sub: "from the dealer's offer", open: true, items: [
+    { id: "apr", label: "Interest rate", min: 0, max: 15, step: 0.1, def: 6.7, fmt: "%",
+      hint: "The rate on the dealer's offer. The average new-car loan rate was 6.72% in February 2026 (Rates.ca)." },
+    { id: "term", label: "Loan length", min: 12, max: 96, step: 12, def: 72, fmt: "months",
+      hint: "Sets the monthly payment. A longer loan means a smaller payment and slower payoff.",
+      note: p => `${$(fin(p).pay)} a month.` },
+    { id: "down", label: "Down payment", min: 0, max: 50000, step: 500, def: 0, fmt: "$",
+      hint: "Paid on the day you buy. A smaller loan means less interest." },
+    { id: "payoff", label: "Pay it off after", min: 1, max: 96, step: 1, def: 7, fmt: "months",
+      hint: "The number of monthly payments you make before paying off the rest. Set it to the loan length to never pay it off early.",
+      note: p => { const f = fin(p); return f.N >= p.term
+        ? `You make all ${p.term} payments; no early payoff.`
+        : `You make ${mo(f.N)} of payments (${$(f.paid)}), then pay off ${$(f.payoffAmt)}.`; },
+      warn: p => p.payoff > p.term ? `That's past the end of the loan. Using ${mo(p.term)}.` : "" },
+    { id: "signFee", adv: true, label: "Fees at signing", min: 0, max: 3000, step: 25, def: 0, fmt: "$",
+      hint: "Any loan admin fee you wouldn't pay buying with cash." },
+    { id: "payoffFee", adv: true, label: "Early payoff fee", min: 0, max: 3000, step: 25, def: 0, fmt: "$",
+      hint: "Any penalty for paying the loan off early. Check the contract." },
+  ]},
+  { id: "money", title: "Investing", sub: "the cost of money", open: true, items: [
+    { id: "investOn", label: "Count investment earnings", choices: ["Yes", "No"], def: 0,
+      hint: "Money you don't pay out yet can stay invested. Yes counts what it would earn meanwhile." },
+    { id: "invest", label: "Expected investment return", min: 0, max: 15, step: 0.5, def: 5, fmt: "%/yr",
+      show: p => p.investOn === 0,
+      hint: "What your money earns while it isn't paying for the car. A savings account might pay 2–3%." },
+  ]},
+];
+const DEFS = Object.fromEntries(GROUPS.flatMap(g => g.items).map(i => [i.id, i]));
+
+/* ---------- Formatting ---------- */
+const money0 = new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
+const $ = n => money0.format(Math.round(n)).replace("CA", "");
+const neg = v => (v < -0.5 ? "−" : "") + $(Math.abs(v));
+const dec = n => (n % 1 === 0 ? 0 : (String(n).split(".")[1] || "").length);
+function fmtVal(def, v) {
+  if (def.fmt === "$") return $(v);
+  return v.toLocaleString("en-CA", { minimumFractionDigits: dec(def.step), maximumFractionDigits: dec(def.step) }) + " " + def.fmt;
+}
+
+/* ---------- Build controls ---------- */
+const state = {};
+const controlsEl = document.getElementById("controls");
+function makeCtl(it, g) {
+  const el = document.createElement("div");
+  el.className = "ctl";
+  el.id = "c_" + it.id;
+  const extras = `
+    ${it.note ? `<div class="note" id="o_${it.id}"></div>` : ""}
+    ${it.warn ? `<div class="warn" id="w_${it.id}"></div>` : ""}`;
+  if (it.choices) {
+    el.innerHTML = `
+      <div class="ctl-head">
+        <label id="l_${it.id}">${it.label}</label>
+        <span class="seg" role="group" aria-labelledby="l_${it.id}">${it.choices.map((c, i) =>
+          `<button type="button" data-choice="${it.id}" data-v="${i}">${c}</button>`).join("")}</span>
+      </div>
+      <div class="hint" id="h_${it.id}" data-default="${it.choices[it.def]}">${it.hint || ""}</div>${extras}`;
+    return el;
+  }
+  const unit = it.fmt === "$" ? "" : it.fmt;
+  el.innerHTML = `
+    <div class="ctl-head">
+      <label for="r_${it.id}">${it.label}</label>
+      <span class="valbox">${it.fmt === "$" ? '<span class="unit">$</span>' : ""}
+        <input type="number" inputmode="decimal" id="n_${it.id}" min="${it.min}" max="${it.max}" step="${it.step}" aria-label="${g.title}: ${it.label}">
+        ${unit ? `<span class="unit">${unit}</span>` : ""}</span>
+    </div>
+    <input type="range" id="r_${it.id}" min="${it.min}" max="${it.max}" step="${it.step}">
+    <div class="hint" id="h_${it.id}" data-default="${fmtVal(it, it.def)}">${it.hint || ""}</div>${extras}`;
+  return el;
+}
+for (const g of GROUPS) {
+  const d = document.createElement("details");
+  d.className = "panel group";
+  d.id = "g_" + g.id;
+  d.open = g.open;
+  d.innerHTML = `<summary><span>${g.title}${g.sub ? ` <span class="sub">${g.sub}</span>` : ""}</span></summary><div class="group-body"></div>`;
+  const body = d.querySelector(".group-body");
+  let fine = null;
+  if (g.items.some(it => it.adv)) {
+    fine = document.createElement("details");
+    fine.className = "fine";
+    fine.innerHTML = `<summary>Fine-tune <span class="cnt" id="fc_${g.id}"></span></summary>`;
+  }
+  for (const it of g.items) {
+    state[it.id] = it.def;
+    (it.adv ? fine : body).appendChild(makeCtl(it, g));
+  }
+  if (fine) body.appendChild(fine);
+  controlsEl.appendChild(d);
+}
+
+// Whole months for the loan length and the payoff month.
+const WHOLE = ["term", "payoff"];
+function setValue(id, v, from) {
+  const def = DEFS[id];
+  if (!isFinite(v)) return;
+  if (def.choices) {
+    v = Math.round(Math.min(def.choices.length - 1, Math.max(0, v)));
+    state[id] = v;
+    document.querySelectorAll(`[data-choice="${id}"]`).forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.v === v)));
+    return;
+  }
+  // The range clamps; the number box allows going past the slider's ends (but not below zero,
+  // and month counts stay whole and at least 1).
+  const floor = WHOLE.includes(id) ? 1 : 0;
+  v = Math.max(from === "num" ? Math.min(def.min, floor) : def.min, from === "num" ? v : Math.min(def.max, v));
+  if (floor) v = Math.max(1, Math.round(v));
+  state[id] = v;
+  if (from !== "range") document.getElementById("r_" + id).value = v;
+  if (from !== "num") document.getElementById("n_" + id).value = v;
+}
+controlsEl.addEventListener("input", e => {
+  const t = e.target, m = t.id.match(/^([rn])_(.+)$/);
+  if (!m) return;
+  setValue(m[2], parseFloat(t.value), m[1] === "r" ? "range" : "num");
+  update();
+});
+controlsEl.addEventListener("click", e => {
+  const c = e.target.closest("[data-choice]");
+  if (c) { setValue(c.dataset.choice, parseFloat(c.dataset.v)); update(); }
+});
+
+/* ---------- Model ---------- */
+const finPrice = p => Math.max(0, p.price - p.discount);
+// Monthly investment return used to bring later payments back to today's dollars.
+const monthlyReturn = p => Math.pow(1 + (p.investOn === 0 ? p.invest : 0) / 100, 1 / 12) - 1;
+
+// Paying cash: the price with tax, today.
+function cash(p) {
+  const total = p.price * (1 + p.tax / 100);
+  return { price: total, interest: 0, fees: 0, paid: total, pv: total };
+}
+
+// Financing at the lower price, paying it off after `payoff` months (or a given month N).
+// Payments are made at the end of each month; the payoff is made with the Nth payment.
+function fin(p, N = p.payoff) {
+  const t = p.tax / 100, price = finPrice(p) * (1 + t);
+  const down = Math.min(p.down, price), loan = price - down;
+  const r = p.apr / 1200, n = Math.max(1, Math.round(p.term));
+  N = Math.min(Math.max(1, Math.round(N)), n);
+  const pay = loan <= 0 ? 0 : r === 0 ? loan / n : loan * r / (1 - Math.pow(1 + r, -n));
+  const rm = monthlyReturn(p), disc = m => Math.pow(1 + rm, -m);
+  let bal = loan, interest = 0, paid = 0, pv = down + p.signFee;
+  const rows = [];
+  for (let m = 1; m <= N; m++) {
+    if (bal <= 1e-6) break;
+    const i = bal * r, amt = Math.min(pay, bal + i), principal = amt - i;
+    bal -= principal; interest += i; paid += amt;
+    pv += amt * disc(m);
+    rows.push({ m, amt, i, principal, bal });
+  }
+  // Paying off early: the balance left, plus any penalty, on the day of the Nth payment.
+  const early = N < n && bal > 1e-6;
+  const payoffAmt = early ? bal : 0, payoffFee = early ? p.payoffFee : 0;
+  pv += (payoffAmt + payoffFee) * disc(N);
+  const fees = p.signFee + payoffFee;
+  const total = down + paid + payoffAmt + fees;
+  return { N, price, down, loan, pay, interest, paid, payoffAmt, early, fees, rows, paidTotal: total, pv };
+}
+
+/* ---------- Chart: savings against paying cash, by payoff month ---------- */
+const chartEl = document.getElementById("chart"), tip = document.getElementById("tip");
+const NS = "http://www.w3.org/2000/svg";
+let chartData = null;
+function niceStep(range) {
+  const raw = range / 5, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => s >= raw);
+}
+const signed = v => (v > 0.5 ? "+" : v < -0.5 ? "−" : "") + $(Math.abs(v));
+function drawChart(data, chosen) {
+  const W = Math.max(300, chartEl.clientWidth), Hh = Math.round(Math.min(280, Math.max(190, W * 0.42)));
+  const m = { t: 14, r: 16, b: 30, l: 58 };
+  const n = data.length;
+  let lo = Math.min(0, ...data), hi = Math.max(0, ...data);
+  if (hi - lo < 200) { hi += 100; lo -= 100; }
+  const step = niceStep(hi - lo);
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const x = i => m.l + (n === 1 ? (W - m.l - m.r) / 2 : i * (W - m.l - m.r) / (n - 1));
+  const y = v => m.t + (hi - v) / (hi - lo) * (Hh - m.t - m.b);
+  const kfmt = v => (v < 0 ? "−" : v > 0 ? "+" : "") + "$" + (Math.abs(v) >= 1000 ? (Math.abs(v) / 1000).toFixed(Math.abs(v) % 1000 ? 1 : 0) + "k" : Math.abs(v));
+  let s = `<svg xmlns="${NS}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Line chart of how much financing saves compared with paying cash, for each payoff month">`;
+  for (let v = lo; v <= hi + 1e-6; v += step)
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/>
+          <text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${kfmt(v)}</text>`;
+  // Month ticks: every 6 or 12 months, depending on space.
+  const every = n <= 24 ? 3 : (W < 520 || n > 48) ? 12 : 6;
+  for (let i = 0; i < n; i++) if ((i + 1) % every === 0 || i === 0)
+    s += `<text x="${x(i)}" y="${Hh - 12}" text-anchor="middle">${i === 0 ? "Month 1" : i + 1}</text>`;
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)" stroke-width="1.5"/>`;
+  s += `<text x="${W - m.r}" y="${y(0) - 6}" text-anchor="end">Same as cash</text>`;
+  s += `<line id="xh" y1="${m.t}" y2="${Hh - m.b}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>`;
+  s += `<path d="${data.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1)).join("")}" fill="none" stroke="var(--fin)" stroke-width="2.25" stroke-linejoin="round"/>`;
+  const c = chosen - 1;
+  s += `<line x1="${x(c)}" x2="${x(c)}" y1="${y(0)}" y2="${y(data[c])}" stroke="var(--fin)" stroke-width="1" stroke-dasharray="2 3"/>`;
+  s += `<circle cx="${x(c)}" cy="${y(data[c])}" r="5.5" fill="var(--fin)" stroke="var(--panel)" stroke-width="2"/>`;
+  s += `<circle id="hd" r="4.5" fill="var(--fin)" stroke="var(--panel)" stroke-width="2" visibility="hidden"/>`;
+  s += `<rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${Hh}" fill="transparent"/></svg>`;
+  chartEl.querySelector("svg")?.remove();
+  chartEl.insertAdjacentHTML("afterbegin", s);
+  chartData = { data, x, y, n, W };
+}
+function showTip(e) {
+  if (!chartData) return;
+  const svg = chartEl.querySelector("svg"), rect = svg.getBoundingClientRect();
+  const scale = chartData.W / rect.width, px = (e.clientX - rect.left) * scale;
+  const { data, x, y, n } = chartData;
+  let i = 0, best = Infinity;
+  for (let k = 0; k < n; k++) { const d = Math.abs(x(k) - px); if (d < best) { best = d; i = k; } }
+  const xh = svg.getElementById("xh"), hd = svg.getElementById("hd");
+  xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
+  hd.setAttribute("cx", x(i)); hd.setAttribute("cy", y(data[i])); hd.setAttribute("visibility", "visible");
+  const v = data[i];
+  tip.innerHTML = `<b>Pay off after ${mo(i + 1)}${i + 1 === n ? " (full loan)" : ""}</b>` +
+    `<div class="row"><span>${v >= 0 ? "Financing saves" : "Financing costs"}</span><em class="${v >= 0 ? "pos" : "negc"}">${$(Math.abs(v))}${v >= 0 ? "" : " more"}</em></div>`;
+  tip.style.display = "block";
+  const tx = x(i) / scale, tw = tip.offsetWidth;
+  tip.style.left = (tx + 14 + tw > rect.width ? Math.max(0, tx - 14 - tw) : tx + 14) + "px";
+  tip.style.top = "8px";
+}
+chartEl.addEventListener("pointermove", showTip);
+chartEl.addEventListener("pointerdown", showTip);
+function hideTip() {
+  tip.style.display = "none";
+  const svg = chartEl.querySelector("svg"); if (!svg) return;
+  svg.getElementById("xh").setAttribute("visibility", "hidden");
+  svg.getElementById("hd").setAttribute("visibility", "hidden");
+}
+chartEl.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hideTip(); });
+document.addEventListener("pointerdown", e => { if (!chartEl.contains(e.target)) hideTip(); });
+
+/* ---------- Render ---------- */
+function update() {
+  const p = state;
+  const term = Math.max(1, Math.round(p.term));
+  document.getElementById("r_payoff").max = term; // the payoff slider ends at the loan's last month
+  const C = cash(p), F = fin(p), N = F.N;
+  const save = C.pv - F.pv;
+  const investing = p.investOn === 0 && p.invest > 0;
+  const when = F.early ? `pay off after ${mo(N)}` : `keep the full ${mo(N)}`;
+
+  // Savings for every possible payoff month, for the chart and the summary.
+  const curve = Array.from({ length: term }, (_, i) => C.pv - fin(p, i + 1).pv);
+  const bestI = curve.reduce((b, v, i) => v > curve[b] ? i : b, 0);
+  const wins = curve.map(v => v > 0.5);
+
+  document.getElementById("vEyebrow").textContent = `Finance and ${when}`;
+  const vBig = document.getElementById("vBig");
+  vBig.textContent = Math.abs(save) < 50 ? "About the same as cash"
+    : save > 0 ? `Finance saves ${$(save)}` : `Cash saves ${$(-save)}`;
+  vBig.title = vBig.textContent;
+  document.getElementById("vLine").textContent = investing
+    ? `In today's dollars, counting ${p.invest}% a year earned on money that stays invested. In dollars paid, ${
+        C.paid - F.paidTotal >= 0 ? `financing costs ${$(C.paid - F.paidTotal)} less` : `financing costs ${$(F.paidTotal - C.paid)} more`}.`
+    : "In dollars paid, with no investment earnings counted.";
+
+  document.getElementById("tiles").style.setProperty("--n", 2);
+  document.getElementById("mbarRow").style.setProperty("--n", 2);
+  const tile = (name, color, v, lines, best) => `<div class="tile${best ? " best" : ""}">
+      <div class="k"><span class="dot" style="background:${color}"></span>${name}</div>
+      <div class="v num">${$(v)}</div>${lines.map(l => `<div class="s">${l}</div>`).join("")}</div>`;
+  const cashBest = save < 0;
+  document.getElementById("tiles").innerHTML =
+    tile("Pay cash", "var(--cash)", C.pv, [cashBest ? "Cheaper" : `+${$(save)} more`, `${$(C.price)} on the day you buy`, "&nbsp;"], cashBest) +
+    tile(`Finance, ${F.early ? `pay off after ${N} mo` : "full loan"}`, "var(--fin)", F.pv,
+      [!cashBest ? "Cheaper" : `+${$(-save)} more`, `${$(F.paidTotal)} paid in total`, `${$(F.interest)} of it interest`], !cashBest);
+  document.getElementById("mbarText").textContent = investing ? "Cost in today's dollars" : "Total paid";
+  document.getElementById("mbarRow").innerHTML =
+    `<div class="mc${cashBest ? " best" : ""}"><div class="n"><i style="background:var(--cash)"></i>Cash</div><div class="t">${$(C.pv)}</div></div>` +
+    `<div class="mc${!cashBest ? " best" : ""}"><div class="n"><i style="background:var(--fin)"></i>Finance, ${N} mo</div><div class="t">${$(F.pv)}</div></div>`;
+
+  // Payments, then which payoff months beat cash.
+  let range;
+  if (curve.every(v => Math.abs(v) < 0.5)) range = "Financing and cash cost the same whichever month you pay it off.";
+  else if (wins.every(Boolean)) range = "Financing beats cash whichever month you pay it off.";
+  else if (!wins.some(Boolean)) range = "Paying cash is cheaper whichever month you pay the loan off.";
+  else {
+    const first = wins.indexOf(true) + 1, last = wins.lastIndexOf(true) + 1;
+    const contiguous = wins.slice(first - 1, last).every(Boolean);
+    range = !contiguous ? `Financing beats cash in some payoff months; see the chart.`
+      : first === 1 ? `Financing beats cash if you pay it off by month ${last}.`
+      : last === term ? `Financing beats cash if you keep the loan at least ${mo(first)}.`
+      : `Financing beats cash if you pay it off between months ${first} and ${last}.`;
+  }
+  document.getElementById("breakeven").innerHTML =
+    `<b>Payments:</b> ${F.down > 0 ? `${$(F.down)} down, then ` : ""}${$(F.pay)}/month` +
+    (F.early ? ` for ${mo(N)}, then ${$(F.payoffAmt + (F.early ? p.payoffFee : 0))} to pay it off` : ` for ${mo(N)}`) +
+    `<div class="be"><span>${range}${curve[bestI] > 0.5 ? ` The most it saves is ${$(curve[bestI])}, paying off after ${mo(bestI + 1)}.` : ""}</span></div>`;
+
+  // Breakdown table
+  document.getElementById("finHead").textContent = F.early ? `Finance, ${N} mo` : "Finance, full loan";
+  const rows = [
+    ["Car price with tax", C.price, F.price],
+    ["Loan interest", 0, F.interest],
+    ["Fees", 0, F.fees],
+    ["Total paid", C.paid, F.paidTotal, true],
+  ];
+  if (investing) rows.push(["Earned while your money stays invested", 0, F.pv - F.paidTotal]);
+  document.getElementById("bdBody").innerHTML = rows
+    .filter(([, a, b]) => Math.abs(a) >= 0.5 || Math.abs(b) >= 0.5)
+    .map(([l, a, b, strong]) => `<tr${strong ? ' style="font-weight:600"' : ""}><td>${l}</td><td class="num">${neg(a)}</td><td class="num">${neg(b)}</td></tr>`).join("");
+  document.getElementById("bdFoot").innerHTML =
+    `<tr><td>${investing ? "Cost in today's dollars" : "Total cost"}</td><td class="num">${$(C.pv)}</td><td class="num">${$(F.pv)}</td></tr>` +
+    `<tr class="per"><td>Financing saves</td><td></td><td class="num ${save >= 0 ? "pos" : "negc"}">${signed(save)}</td></tr>`;
+  document.getElementById("bdNote").textContent =
+    `The discount saves ${$(C.price - F.price)} with tax; the loan costs ${$(F.interest + F.fees)} in interest and fees` +
+    (investing ? `, and keeping the money invested meanwhile is worth ${$(F.paidTotal - F.pv)}.` : ".");
+
+  // Month-by-month schedule up to the payoff.
+  document.getElementById("schedTitle").textContent = `The loan month by month, to ${F.early ? "the payoff" : "the end"}`;
+  let sched = F.down + p.signFee > 0
+    ? `<tr><td>Day you buy</td><td class="num">${$(F.down + p.signFee)}</td><td class="num">$0</td><td class="num">${$(F.down)}</td><td class="num">${$(F.loan)}</td></tr>` : "";
+  sched += F.rows.map(r => `<tr><td>${r.m}</td><td class="num">${$(r.amt)}</td><td class="num">${$(r.i)}</td><td class="num">${$(r.principal)}</td><td class="num">${$(r.bal)}</td></tr>`).join("");
+  if (F.early) sched += `<tr class="payoff"><td>Payoff, month ${N}</td><td class="num">${$(F.payoffAmt + p.payoffFee)}</td><td class="num">$0</td><td class="num">${$(F.payoffAmt)}</td><td class="num">$0</td></tr>`;
+  sched += `<tr class="payoff"><td>Total</td><td class="num">${$(F.paidTotal)}</td><td class="num">${$(F.interest)}</td><td class="num">${$(F.loan + F.down)}</td><td></td></tr>`;
+  document.getElementById("schedBody").innerHTML = sched;
+
+  drawChart(curve, N);
+
+  // Hints show the default once a value moves; notes, warnings, and the fine-tune counts.
+  for (const g of GROUPS) {
+    for (const it of g.items) if (it.show) document.getElementById("c_" + it.id).hidden = !it.show(p);
+    const adv = g.items.filter(it => it.adv);
+    if (adv.length) {
+      const moved = adv.filter(it => Math.abs(state[it.id] - it.def) > 1e-9).length;
+      document.getElementById("fc_" + g.id).textContent =
+        `· ${adv.length} more setting${adv.length > 1 ? "s" : ""}${moved ? `, ${moved} changed` : ""}`;
+    }
+  }
+  for (const id in DEFS) {
+    document.getElementById("h_" + id).classList.toggle("changed", Math.abs(state[id] - DEFS[id].def) > 1e-9);
+    if (DEFS[id].note) document.getElementById("o_" + id).textContent = DEFS[id].note(p);
+    if (DEFS[id].warn) { const w = document.getElementById("w_" + id), msg = DEFS[id].warn(p); w.textContent = msg; w.classList.toggle("show", !!msg); }
+  }
+
+  // Keep the URL in step so the settings can be bookmarked or shared.
+  const changed = Object.keys(DEFS).filter(id => Math.abs(state[id] - DEFS[id].def) > 1e-9).map(id => `${id}=${state[id]}`);
+  history.replaceState(null, "", changed.length ? "#" + changed.join("&") : location.pathname + location.search);
+}
+
+/* ---------- Init ---------- */
+function loadFromHash() {
+  for (const id in DEFS) setValue(id, DEFS[id].def);
+  for (const part of location.hash.slice(1).split("&")) {
+    const [k, v] = part.split("=");
+    if (DEFS[k] && v !== undefined) setValue(k, parseFloat(v), "num");
+  }
+}
+document.getElementById("resetAll").addEventListener("click", () => {
+  history.replaceState(null, "", location.pathname + location.search);
+  loadFromHash(); update();
+});
+document.getElementById("copyLink").addEventListener("click", async e => {
+  const b = e.currentTarget, old = b.innerHTML;
+  try { await navigator.clipboard.writeText(location.href); b.textContent = "Link copied"; }
+  catch { b.textContent = "Copy the address bar"; }
+  setTimeout(() => b.innerHTML = old, 1600);
+});
+let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(update, 120); });
+loadFromHash();
+update();
+</script>
+</body>
+</html>
