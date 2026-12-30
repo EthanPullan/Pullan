@@ -2,8 +2,7 @@
 
 **Live site: <https://ethanpullan.github.io/Pullan/>**
 
-Small projects that run in your browser. Nothing to install, and nothing you
-do is sent anywhere. Each project lives in its own folder under `tools/`, and
+Small projects that run in your browser. Nothing to install. Each project lives in its own folder under `tools/`, and
 the landing page (`index.html`) links to all of them.
 
 | Project | Open it | Source | What it is |
