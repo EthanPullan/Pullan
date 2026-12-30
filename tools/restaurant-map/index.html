@@ -82,6 +82,8 @@
   .head h1{flex:1}
   .min-btn{display:none;flex:0 0 auto;width:36px;height:36px;margin:-6px -8px -6px 0;border:0;background:none;font-size:18px;color:var(--muted);cursor:pointer}
   .panel{top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left))}
+  /* Short windows (such as the page embedded in a dashboard): scroll the panel instead of running off the bottom. */
+  @media (min-width:601px){.panel{max-height:calc(100% - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto}}
   @media (pointer:coarse){.row{padding:10px 0}.row input{width:20px;height:20px}}
   /* Phones: a compact sheet along the bottom so the map keeps most of the screen. */
   @media (max-width:600px){
