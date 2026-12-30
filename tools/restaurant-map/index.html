@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Restaurants near Beddington Heights, Calgary</title>
-<meta name="claude:search" content="Interactive map of every restaurant, fast-food spot and cafe within 9.5 km of Beddington Heights, Calgary. A slider shrinks the search radius from 9.5 km down to half a kilometre; coloured pins are clickable and link to Google Maps. Also called a restaurant finder or nearby-food map.">
+<meta name="claude:search" content="Interactive map of every restaurant, fast-food spot and cafe within 14.5 km of Beddington Heights, Calgary. A slider shrinks the search radius from 14.5 km down to half a kilometre; coloured pins are clickable and link to Google Maps. Also called a restaurant finder or nearby-food map.">
 <link rel="stylesheet" href="vendor/leaflet-bundle.css">
 <style>
   :root{--ink:#14323c;--muted:#5a6b70}
@@ -62,6 +62,8 @@
   .list .stars-s{color:#e6a700;font-size:11px;margin-left:4px}
   .msg{font-size:12px;color:#8a4b00;margin-top:4px}
   .msg:empty{display:none}
+  .leaflet-popup-content .info{margin-top:4px;color:var(--muted);font-size:12px}
+  .leaflet-popup-content .info a{font-size:12px}
   .list{list-style:none;margin:8px -4px 0;padding:0;max-height:38vh;overflow:auto;border-top:1px solid #e3e8e9}
   .list li button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;font-size:13px;background:none;border:0;border-bottom:1px solid #f0f3f4;padding:9px 4px;cursor:pointer;color:var(--ink)}
   .list li button:hover{background:#f6f8f8}
@@ -118,12 +120,12 @@
   <div class="addr">Centred on Beddington</div>
   <div class="rad"><b id="radlbl">5.0</b><span>km radius</span>
     <div class="seg" role="group" aria-label="Base map"><button type="button" id="m_image" aria-pressed="true">Saved</button><button type="button" id="m_live" aria-pressed="false">Live</button></div></div>
-  <input type="range" id="radius" min="0.5" max="9.5" step="0.25" value="5">
-  <div class="ticks"><span>0.5</span><span>5</span><span>9.5 km</span></div>
+  <input type="range" id="radius" min="0.5" max="14.5" step="0.25" value="5">
+  <div class="ticks"><span>0.5</span><span>7.5</span><span>14.5 km</span></div>
   <div class="cats">
   <label class="row"><input type="checkbox" id="c_restaurant" checked>
     <span class="dot" style="background:#C0392B"></span><span class="lbl">Restaurants</span>
-    <span class="cnt"><b id="n_restaurant">0</b> / 664</span></label>
+    <span class="cnt"><b id="n_restaurant">0</b> / 1053</span></label>
   <label class="row"><input type="checkbox" id="c_fast_food">
     <span class="dot" style="background:#E67E22"></span><span class="lbl">Fast food</span>
     <span class="cnt"><b id="n_fast_food">0</b> / 420</span></label>
@@ -137,6 +139,7 @@
   <div class="sub"><label class="show">Show <select id="show" aria-label="Show places by status">
       <option value="all">All but avoided</option><option value="untried">Not tried yet</option><option value="want">Want to try</option><option value="tried">Tried</option><option value="avoid">Avoided</option><option value="every">Everything</option>
     </select></label><span id="triedLbl" aria-live="polite"></span></div>
+  <div id="cover" class="msg" hidden>Fast food and caf&eacute;s are only listed out to 9.5 km.</div>
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
   <ol id="list" class="list" hidden></ol>
   <div class="foot"><span class="long">Drag the slider to shrink the circle; pins filter to whatever's inside. Tap a pin to mark it want to try, tried or avoid, and add a rating or note. Your marks stay on this device: back them up to move them to another. The page link keeps your filters, so you can share it. </span>Data &copy; OpenStreetMap contributors. <button type="button" id="exportBtn" class="link">Back up</button> &middot; <button type="button" id="importBtn" class="link">Restore</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
