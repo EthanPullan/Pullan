@@ -767,6 +767,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .cnt{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
   .cnt b{color:var(--ink)}
   .foot{font-size:10px;color:#9aa8ac;margin-top:10px;line-height:1.45}
+  .seg{margin-left:auto;display:flex;border:1px solid #d5dcde;border-radius:8px;overflow:hidden;align-self:center}
+  .seg button{font:inherit;font-size:12px;border:0;background:#fff;color:var(--muted);padding:5px 10px;cursor:pointer;min-height:30px}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .next{display:flex;align-items:center;gap:10px;margin-top:8px}
+  .next button{flex:1;font:inherit;font-size:13px;font-weight:600;color:#fff;background:var(--ink);border:0;border-radius:10px;padding:9px 12px;min-height:40px;cursor:pointer}
+  .next span{font-size:12px;color:var(--muted);white-space:nowrap}
+  .leaflet-popup-content .tried{display:flex;align-items:center;gap:8px;margin-top:6px;cursor:pointer;user-select:none}
+  .leaflet-popup-content .tried input{width:18px;height:18px;accent-color:var(--ink);margin:0}
+  .hl{width:34px;height:34px;border-radius:50%;border:3px solid #1155cc;box-sizing:border-box;animation:hl 1.2s ease-out infinite}
+  @keyframes hl{from{transform:scale(.6);opacity:1}to{transform:scale(1.4);opacity:.2}}
   .back{display:inline-block;font-size:12px;color:var(--muted);text-decoration:none;margin-bottom:6px}
   .back:hover{color:var(--ink)}
   .panel{top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left))}
@@ -799,8 +809,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <a class="back" href="../../">&larr; Pullan projects</a>
   <h1>Restaurants near Beddington Heights</h1>
   <div class="addr">Centred on Calgary Chinese Alliance Church</div>
-  <div class="rad"><b id="radlbl">9.5</b><span>km radius</span></div>
-  <input type="range" id="radius" min="0.5" max="9.5" step="0.25" value="9.5">
+  <div class="rad"><b id="radlbl">5.0</b><span>km radius</span>
+    <div class="seg" role="group" aria-label="Base map"><button type="button" id="m_image" aria-pressed="true">Saved</button><button type="button" id="m_live" aria-pressed="false">Live</button></div></div>
+  <input type="range" id="radius" min="0.5" max="9.5" step="0.25" value="5">
   <div class="ticks"><span>0.5</span><span>5</span><span>9.5 km</span></div>
   <div class="cats">
   <label class="row"><input type="checkbox" id="c_restaurant" checked>
@@ -813,7 +824,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <span class="dot" style="background:#6D4C41"></span><span class="lbl">Caf&eacute;s</span>
     <span class="cnt"><b id="n_cafe">0</b> / 262</span></label>
   </div>
-  <div class="foot"><span class="long">Drag the slider to shrink the circle; pins filter to whatever's inside. Tap a pin for details. </span>Data &copy; OpenStreetMap contributors.</div>
+  <div class="next"><button type="button" id="nextBtn">Next nearest you haven't tried &rarr;</button><span id="triedLbl"></span></div>
+  <div class="foot"><span class="long">Drag the slider to shrink the circle; pins filter to whatever's inside. Tap a pin for details and tick off places you've tried (saved on this device). </span>Data &copy; OpenStreetMap contributors.</div>
 </div>
 <script>
 /* @preserve
@@ -835,11 +847,26 @@ const imgB=[[BND.south,BND.west],[BND.north,BND.east]];
 const map=L.map("map",{zoomControl:false,preferCanvas:true,zoomSnap:0.25,maxZoom:17,minZoom:10});
 L.control.zoom({position:"topright"}).addTo(map);
 map.setView([(BND.south+BND.north)/2,(BND.west+BND.east)/2],11);
-L.imageOverlay(BASE,imgB).addTo(map);
+const saved=L.imageOverlay(BASE,imgB);
+/* Live map: OpenStreetMap's tiles, sharper when zoomed in but fetched over the network. */
+const live=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  {maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
+function setBase(mode){
+  const isLive=mode==="live";
+  if(isLive){map.removeLayer(saved);live.addTo(map);map.setMaxZoom(19);}
+  else{map.removeLayer(live);saved.addTo(map);map.setMaxZoom(17);}
+  document.getElementById("m_live").setAttribute("aria-pressed",isLive);
+  document.getElementById("m_image").setAttribute("aria-pressed",!isLive);
+  try{localStorage.setItem("restaurantMapBase",mode);}catch(e){}
+}
+let startMode="image"; try{if(localStorage.getItem("restaurantMapBase")==="live")startMode="live";}catch(e){}
+setBase(startMode);
+document.getElementById("m_image").addEventListener("click",()=>setBase("image"));
+document.getElementById("m_live").addEventListener("click",()=>setBase("live"));
 map.setMaxBounds(L.latLngBounds(imgB).pad(0.6));  /* room to slide the circle clear of the panel */
 
 const house=DATA.house, HLL=[house.lat,house.lon];
-const circle=L.circle(HLL,{radius:9500,color:"#14323c",weight:2,dashArray:"6 6",
+const circle=L.circle(HLL,{radius:5000,color:"#14323c",weight:2,dashArray:"6 6",
   fillColor:"#14323c",fillOpacity:.06,interactive:false}).addTo(map);
 const homeIcon=L.divIcon({className:"",iconSize:[30,30],iconAnchor:[15,15],
   html:'<div style="width:26px;height:26px;border-radius:50%;background:#14323c;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px">&#9733;</div>'});
@@ -847,21 +874,61 @@ L.marker(HLL,{icon:homeIcon,zIndexOffset:1000}).addTo(map)
   .bindPopup("<span class='nm'>Calgary Chinese Alliance Church</span><br><span class='meta'>"+house.addr+"</span>");
 
 function esc(s){return (s||"").replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+const TKEY="restaurantMapTried";
+let tried=new Set(); try{tried=new Set(JSON.parse(localStorage.getItem(TKEY)||"[]"));}catch(e){}
+function saveTried(){try{localStorage.setItem(TKEY,JSON.stringify([...tried]));}catch(e){}}
 function popup(p){
   const q=p.lat+","+p.lon;
   let bits=[]; if(p.c) bits.push(esc(p.c)); bits.push(p.d+" km");
   return "<span class='nm'>"+esc(p.n)+"</span><br><span class='meta'>"+bits.join(" &middot; ")+
     "</span><br><a href='https://www.google.com/maps/search/?api=1&query="+q+
-    "' target='_blank' rel='noopener'>Open in Maps &#8599;</a>";
+    "' target='_blank' rel='noopener'>Open in Maps &#8599;</a>"+
+    "<label class='tried'><input type='checkbox' data-id='"+esc(p.id)+"'"+(tried.has(p.id)?" checked":"")+"> Tried it</label>";
 }
 const SRC={restaurant:DATA.restaurants,fast_food:DATA.fastfood,cafe:DATA.cafes};
 const groups={}, items={}, enabled={restaurant:true,fast_food:false,cafe:false};
 for(const k in SRC){
   groups[k]=L.markerClusterGroup({chunkedLoading:true,maxClusterRadius:45,showCoverageOnHover:false});
-  items[k]=SRC[k].map(p=>({d:p.d,m:L.circleMarker([p.lat,p.lon],
-    {radius:6,color:"#fff",weight:1.2,fillColor:COLORS[k],fillOpacity:.95}).bindPopup(popup(p))}));
+  items[k]=SRC[k].map(p=>{
+    p.id=k+"|"+p.lat+","+p.lon;
+    const m=L.circleMarker([p.lat,p.lon],{radius:6,color:"#fff",weight:1.2,fillColor:COLORS[k],fillOpacity:.95})
+      .bindPopup(()=>popup(p));
+    return {d:p.d,p:p,k:k,m:m};
+  });
 }
-let radius=9.5;
+const byId={}; for(const k in items) for(const o of items[k]) byId[o.p.id]=o;
+function styleTried(o){
+  const t=tried.has(o.p.id);
+  o.m.setStyle(t?{fillColor:"#9aa8ac",fillOpacity:.55,radius:5}:{fillColor:COLORS[o.k],fillOpacity:.95,radius:6});
+}
+for(const id in byId) styleTried(byId[id]);
+document.addEventListener("change",e=>{
+  const id=e.target.dataset&&e.target.dataset.id; if(!id||!byId[id]) return;
+  e.target.checked?tried.add(id):tried.delete(id); saveTried(); styleTried(byId[id]); triedLabel();
+});
+/* "Next nearest": walk outward through places you haven't tried, in the categories shown and inside the circle. */
+let hl=null, lastShown=null;
+function untried(){
+  const out=[]; for(const k in items) if(enabled[k]) for(const o of items[k]) if(o.d<=radius+1e-9&&!tried.has(o.p.id)) out.push(o);
+  return out.sort((a,b)=>a.d-b.d||(a.p.id<b.p.id?-1:a.p.id>b.p.id?1:0));
+}
+function triedLabel(){
+  let inside=0,done=0; for(const k in items) if(enabled[k]) for(const o of items[k]) if(o.d<=radius+1e-9){inside++; if(tried.has(o.p.id)) done++;}
+  document.getElementById("triedLbl").textContent=done+" of "+inside+" tried";
+}
+function nextNearest(){
+  const list=untried(); if(!list.length){alert("You've tried everything in the circle. Widen it to find more.");return;}
+  /* the first place after the last one shown, so ticking one off doesn't skip the next */
+  const after=lastShown?list.find(x=>x.d>lastShown.d||(x.d===lastShown.d&&x.p.id>lastShown.p.id)):null;
+  const o=after||list[0]; lastShown=o;
+  if(hl) map.removeLayer(hl);
+  hl=L.marker([o.p.lat,o.p.lon],{interactive:false,zIndexOffset:900,
+    icon:L.divIcon({className:"",iconSize:[34,34],iconAnchor:[17,17],html:'<div class="hl"></div>'})}).addTo(map);
+  groups[o.k].zoomToShowLayer(o.m,()=>o.m.openPopup());
+}
+document.getElementById("nextBtn").addEventListener("click",nextNearest);
+function resetNext(){lastShown=null; if(hl){map.removeLayer(hl);hl=null;} triedLabel();}
+let radius=5;
 function fitCircle(){
   const pr=document.querySelector(".panel").getBoundingClientRect(), phone=innerWidth<=600;
   const pad=phone?{paddingTopLeft:[10,10],paddingBottomRight:[10,innerHeight-pr.top+10]}
@@ -894,15 +961,15 @@ slider.addEventListener("input",()=>{
   const now=Date.now(); if(now-last>160){last=now; rebuild();}
 });
 slider.addEventListener("change",()=>{
-  rebuild();
+  rebuild(); resetNext();
   fitCircle();
 });
 for(const k in SRC){
   document.getElementById("c_"+k).addEventListener("change",e=>{
-    enabled[k]=e.target.checked; rebuild();
+    enabled[k]=e.target.checked; rebuild(); resetNext();
   });
 }
-counts(); rebuild();
+counts(); rebuild(); triedLabel();
 fitCircle();
 </script>
 </body>
