@@ -11,7 +11,7 @@
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
   #map{position:absolute;inset:0;background:#ebeee9}
-  .panel{position:absolute;z-index:1000;left:12px;top:12px;right:12px;max-width:300px;
+  .panel{position:absolute;z-index:1000;left:12px;top:12px;right:12px;max-width:320px;
     background:#fff;border-radius:14px;box-shadow:0 2px 16px rgba(0,0,0,.2);
     padding:14px 16px;box-sizing:border-box}
   .panel h1{font-size:15px;margin:0;color:var(--ink);letter-spacing:.2px}
@@ -37,8 +37,29 @@
   .search input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #cfd8da;border-radius:10px;margin-top:4px;color:var(--ink)}
   .search input:focus{outline:2px solid var(--ink);outline-offset:-1px}
   .sub{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--muted)}
-  .sub .hide{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
-  .sub .hide input{width:16px;height:16px;margin:0;accent-color:var(--ink)}
+  .sub .show{display:flex;align-items:center;gap:6px}
+  .sub select{font:inherit;font-size:12px;color:var(--ink);border:1px solid #cfd8da;border-radius:8px;padding:4px 6px;background:#fff}
+  .chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;font:inherit;font-size:12px;color:var(--ink);background:#fff;border:1px solid #cfd8da;border-radius:999px;padding:5px 10px;cursor:pointer;white-space:nowrap;min-height:30px}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip small{opacity:.7;margin-left:3px;font-variant-numeric:tabular-nums}
+  .chip.clear{border-style:dashed}
+  .link{font:inherit;font-size:inherit;color:#1155cc;background:none;border:0;padding:0;cursor:pointer}
+  .leaflet-popup-content .status{display:flex;gap:4px;margin-top:8px}
+  .leaflet-popup-content .status button{flex:1;font:inherit;font-size:12px;border:1px solid #cfd8da;background:#fff;color:var(--ink);border-radius:8px;padding:6px 4px;cursor:pointer;min-height:32px}
+  .leaflet-popup-content .status button[aria-pressed="true"][data-s="want"]{background:#f1c40f;border-color:#d4ac0d}
+  .leaflet-popup-content .status button[aria-pressed="true"][data-s="tried"]{background:#2e7d32;border-color:#2e7d32;color:#fff}
+  .leaflet-popup-content .status button[aria-pressed="true"][data-s="avoid"]{background:#555;border-color:#555;color:#fff}
+  .leaflet-popup-content .stars{display:flex;gap:2px;margin-top:6px}
+  .leaflet-popup-content .stars button{font-size:20px;line-height:1;border:0;background:none;color:#c9d2d4;cursor:pointer;padding:2px}
+  .leaflet-popup-content .stars button.on{color:#e6a700}
+  .leaflet-popup-content textarea{width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:16px;border:1px solid #cfd8da;border-radius:8px;padding:6px;resize:vertical;min-height:44px}
+  .list .st{font-size:11px;border-radius:6px;padding:1px 5px;margin-left:4px}
+  .list .st-want{background:#fdf1c4;color:#7a5d00}
+  .list .st-tried{background:#e3f1e4;color:#2e7d32}
+  .list .st-avoid{background:#e6e6e6;color:#444}
+  .list .stars-s{color:#e6a700;font-size:11px;margin-left:4px}
   .msg{font-size:12px;color:#8a4b00;margin-top:4px}
   .msg:empty{display:none}
   .list{list-style:none;margin:8px -4px 0;padding:0;max-height:38vh;overflow:auto;border-top:1px solid #e3e8e9}
@@ -74,6 +95,8 @@
     .foot{margin-top:6px}
     .foot .long{display:none}
     .list{max-height:30vh}
+    .next button{padding:9px 8px}
+    .panel.min .chips{display:none}
     .min-btn{display:block}
     .panel.min .addr,.panel.min .rad,.panel.min input[type=range],.panel.min .ticks,.panel.min .cats,
     .panel.min .search,.panel.min .sub,.panel.min .list,.panel.min .foot{display:none}
@@ -109,11 +132,14 @@
     <span class="cnt"><b id="n_cafe">0</b> / 262</span></label>
   </div>
   <div class="search"><input type="search" id="q" placeholder="Search name or cuisine (e.g. pho, pizza)" autocomplete="off" enterkeyhint="search" aria-label="Search restaurants by name or cuisine"></div>
-  <div class="next"><button type="button" id="nextBtn">Next nearest you haven't tried &rarr;</button><button type="button" id="listBtn" class="ghost" aria-expanded="false" aria-controls="list">List</button></div>
-  <div class="sub"><label class="hide"><input type="checkbox" id="hideTried"> Hide tried</label><span id="triedLbl"></span></div>
+  <div class="chips" id="chips" role="group" aria-label="Filter by cuisine"></div>
+  <div class="next"><button type="button" id="nextBtn">Next nearest &rarr;</button><button type="button" id="pickBtn" class="ghost">Pick for me</button><button type="button" id="listBtn" class="ghost" aria-expanded="false" aria-controls="list">List</button></div>
+  <div class="sub"><label class="show">Show <select id="show" aria-label="Show places by status">
+      <option value="all">All but avoided</option><option value="untried">Not tried yet</option><option value="want">Want to try</option><option value="tried">Tried</option><option value="avoid">Avoided</option><option value="every">Everything</option>
+    </select></label><span id="triedLbl" aria-live="polite"></span></div>
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
   <ol id="list" class="list" hidden></ol>
-  <div class="foot"><span class="long">Drag the slider to shrink the circle; pins filter to whatever's inside. Tap a pin for details and tick off places you've tried (saved on this device). The page link keeps your radius, categories and search, so you can share it. </span>Data &copy; OpenStreetMap contributors.</div>
+  <div class="foot"><span class="long">Drag the slider to shrink the circle; pins filter to whatever's inside. Tap a pin to mark it want to try, tried or avoid, and add a rating or note. Your marks stay on this device: back them up to move them to another. The page link keeps your filters, so you can share it. </span>Data &copy; OpenStreetMap contributors. <button type="button" id="exportBtn" class="link">Back up</button> &middot; <button type="button" id="importBtn" class="link">Restore</button><input type="file" id="importFile" accept="application/json,.json" hidden></div>
 </div>
 <script src="vendor/leaflet-bundle.js"></script>
 

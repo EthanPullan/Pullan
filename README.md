@@ -10,7 +10,7 @@ the landing page (`index.html`) links to all of them.
 | Glowfathom | [Play](https://ethanpullan.github.io/Pullan/tools/glowfathom/) | [`tools/glowfathom/`](tools/glowfathom/) | A deep-sea arena shooter in the browser ([README](tools/glowfathom/README.md)) |
 | EV Switch Calculator | [Open](https://ethanpullan.github.io/Pullan/tools/ev-cost/) | [`tools/ev-cost/`](tools/ev-cost/) | Should you keep your car, or buy a new gas car, a new EV or a used EV? Compares the full cost of each in Alberta (single file) |
 | Finance or Cash Calculator | [Open](https://ethanpullan.github.io/Pullan/tools/finance-or-cash/) | [`tools/finance-or-cash/`](tools/finance-or-cash/) | Pay cash, or take the dealer's financing for a lower price and pay it off early? Compares the cost of each, by payoff month (single file) |
-| Restaurant Radius Map | [Open](https://ethanpullan.github.io/Pullan/tools/restaurant-map/) | [`tools/restaurant-map/`](tools/restaurant-map/) | Restaurants, fast food and cafés within 9.5 km of Beddington Heights, Calgary, on a map, with a radius slider, search, a nearest-first list, a saved or live base map, places you can tick off as tried, and shareable links (several files, OpenStreetMap data) |
+| Restaurant Radius Map | [Open](https://ethanpullan.github.io/Pullan/tools/restaurant-map/) | [`tools/restaurant-map/`](tools/restaurant-map/) | Restaurants, fast food and cafés within 9.5 km of Beddington Heights, Calgary, on a map, with a radius slider, search, cuisine filters, a nearest-first list, want to try / tried / avoid marks with ratings and notes, "Next nearest" and "Pick for me", backup and restore, and shareable links (several files, OpenStreetMap data) |
 
 ### EV Switch Calculator
 
