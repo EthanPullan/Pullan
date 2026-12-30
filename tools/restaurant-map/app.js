@@ -2,7 +2,8 @@
 const $=id=>document.getElementById(id);
 const COLORS={restaurant:"#C0392B",fast_food:"#E67E22",cafe:"#6D4C41"};
 const CAT_KEYS={restaurant:"r",fast_food:"f",cafe:"c"};
-const R_MIN=0.5, R_MAX=9.5, UNKNOWN="?";
+const R_MIN=0.5, R_MAX=14.5, UNKNOWN="?";
+const SMALL_DATA_KM=9.5;   /* fast food and cafes were only collected out to here */
 const STATUS_LABEL={want:"Want to try",tried:"Tried",avoid:"Avoid"};
 
 /* ---------- storage ---------- */
@@ -11,7 +12,7 @@ function load(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 
 /* ---------- map and base layers ---------- */
 const imgB=[[BND.south,BND.west],[BND.north,BND.east]];
-const map=L.map("map",{zoomControl:false,preferCanvas:true,zoomSnap:0.25,maxZoom:17,minZoom:10});
+const map=L.map("map",{zoomControl:false,preferCanvas:true,zoomSnap:0.25,maxZoom:17,minZoom:9});
 L.control.zoom({position:"topright"}).addTo(map);
 map.setView([(BND.south+BND.north)/2,(BND.west+BND.east)/2],11);
 const saved=L.imageOverlay("base.jpg",imgB);
@@ -29,7 +30,7 @@ function setBase(mode){
 setBase(load("restaurantMapBase")==="live"?"live":"image");
 $("m_image").addEventListener("click",()=>setBase("image"));
 $("m_live").addEventListener("click",()=>setBase("live"));
-map.setMaxBounds(L.latLngBounds(imgB).pad(0.6));  /* room to slide the circle clear of the panel */
+map.setMaxBounds(L.latLngBounds(imgB).pad(3));  /* loose: room to slide the whole circle clear of the panel at the widest radius */
 
 const centre=DATA.house, HLL=[centre.lat,centre.lon];
 const circle=L.circle(HLL,{radius:5000,color:"#14323c",weight:2,dashArray:"6 6",
@@ -85,6 +86,13 @@ for(const k in SRC){
     return o;
   });
 }
+function info(p){
+  const bits=[];
+  if(p.a) bits.push(esc(p.a));
+  if(p.ph) bits.push("<a href='tel:"+esc(p.ph.replace(/[^0-9+]/g,""))+"'>"+esc(p.ph)+"</a>");
+  if(p.w&&/^https?:\/\//.test(p.w)) bits.push("<a href='"+esc(p.w)+"' target='_blank' rel='noopener nofollow'>Website &#8599;</a>");
+  return bits.length?"<div class='info'>"+bits.join(" &middot; ")+"</div>":"";
+}
 function stars(r,id){
   let h="<div class='stars' role='group' aria-label='Your rating'>";
   for(let i=1;i<=5;i++) h+="<button type='button' data-star='"+i+"' data-id='"+esc(id)+"' class='"+(r>=i?"on":"")+"' aria-label='"+i+" star"+(i>1?"s":"")+"' aria-pressed='"+(r===i)+"'>&#9733;</button>";
@@ -96,6 +104,7 @@ function popup(o){
   let h="<span class='nm'>"+esc(p.n)+"</span><br><span class='meta'>"+bits.join(" &middot; ")+"</span><br>"+
     "<a href='https://www.google.com/maps/search/?api=1&query="+q+"' target='_blank' rel='noopener'>Open in Maps &#8599;</a>"+
     " &nbsp; <a href='https://www.google.com/maps/dir/?api=1&destination="+q+"' target='_blank' rel='noopener'>Directions &#8599;</a>"+
+    info(p)+
     "<div class='status' role='group' aria-label='Your status for this place'>";
   for(const s of ["want","tried","avoid"]) h+="<button type='button' data-set='"+s+"' data-s='"+s+"' data-id='"+esc(o.id)+"' aria-pressed='"+(m.s===s)+"'>"+STATUS_LABEL[s]+"</button>";
   h+="</div>";
@@ -360,14 +369,15 @@ function fitCircle(){
                  :{paddingTopLeft:[pr.right+10,10],paddingBottomRight:[10,10]};
   map.fitBounds(L.latLng(HLL).toBounds(state.radius*2000),pad);
 }
-function refresh(){counts(); rebuild(); statusLabel(); renderChips(); renderList(); writeHash();}
+function coverNote(){$("cover").hidden=!(state.radius>SMALL_DATA_KM&&(state.enabled.fast_food||state.enabled.cafe));}
+function refresh(){counts(); rebuild(); statusLabel(); renderChips(); renderList(); coverNote(); writeHash();}
 function resetNext(){lastShown=null; if(hl){map.removeLayer(hl);hl=null;}}
 
 const slider=$("radius");
 function showRadius(){$("radlbl").textContent=state.radius.toFixed(1); circle.setRadius(state.radius*1000);}
 let last=0;
 slider.addEventListener("input",()=>{
-  state.radius=parseFloat(slider.value); showRadius(); counts(); statusLabel();
+  state.radius=parseFloat(slider.value); showRadius(); counts(); statusLabel(); coverNote();
   const now=Date.now(); if(now-last>160){last=now; rebuild();}
 });
 slider.addEventListener("change",()=>{resetNext(); refresh(); fitCircle();});
